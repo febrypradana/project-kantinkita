@@ -16,12 +16,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  order = getOrder();
-
   const title = document.querySelector("#s-status .hdr-title");
   const subtitle = document.querySelector("#s-status .hdr-sub");
   const timer = document.getElementById("status-timer");
-  const statusNote = document.querySelector(".al.ag2");
+  const statusNote = document.querySelector(".al.ag2, .al.ay2");
 
   let detail = document.getElementById("status-order-detail");
   if (!detail) {
@@ -48,81 +46,86 @@ document.addEventListener("DOMContentLoaded", function () {
     return row;
   }
 
-  /* RENDER INDIKATOR ALUR PESANAN (STEPS) */
+  /* RENDER INDIKATOR ALUR PESANAN (STEPS 1-5 REAL-TIME) */
   function updateStepsUI(currentStatus) {
-    const steps = document.querySelectorAll(".steps .stp");
-    if (steps.length < 5) return;
+    const steps = document.querySelectorAll(".steps .stp, .sec .stepper .step, .alur-item");
 
-    // Reset semua step
+    // Ambil data status yang disinkronkan oleh penjual dari seller.js
+    const globalStatus = localStorage.getItem("kantinkita_order_status");
+    let activeIndex = 0; // Default: Step 1 (Diterima)
+
+    if (globalStatus) {
+      try {
+        const parsed = JSON.parse(globalStatus);
+        if (parsed.step) activeIndex = Number(parsed.step) - 1;
+      } catch (e) {}
+    } else {
+      if (currentStatus === "konfirmasi") activeIndex = 1;
+      else if (currentStatus === "diproses" || currentStatus === "dimasak") activeIndex = 2;
+      else if (currentStatus === "siap") activeIndex = 3;
+      else if (currentStatus === "selesai" || currentStatus === "diambil") activeIndex = 4;
+    }
+
     steps.forEach((stp, idx) => {
-      stp.className = "stp";
-      const numSpan = stp.querySelector(".sd2");
-      if (numSpan) numSpan.textContent = String(idx + 1);
-    });
-
-    // Tentukan step mana yang aktif / selesai berdasarkan status
-    let activeIndex = 2; // Default: Dimasak (step 3)
-
-    if (currentStatus === "baru") activeIndex = 0;
-    else if (currentStatus === "konfirmasi") activeIndex = 1;
-    else if (currentStatus === "diproses") activeIndex = 2;
-    else if (currentStatus === "siap") activeIndex = 3;
-    else if (currentStatus === "selesai") activeIndex = 4;
-
-    steps.forEach((stp, idx) => {
-      const numSpan = stp.querySelector(".sd2");
+      const numSpan = stp.querySelector(".sd2, .step-num");
       if (idx < activeIndex) {
-        stp.className = "stp dn"; // Step selesai (centang)
+        stp.className = "stp dn active completed"; // Step yang sudah dilewati
         if (numSpan) numSpan.textContent = "✓";
       } else if (idx === activeIndex) {
-        stp.className = "stp ac"; // Step aktif saat ini
+        stp.className = "stp ac active on"; // Step yang sedang berjalan
         if (numSpan) numSpan.textContent = "✓";
+      } else {
+        stp.className = "stp"; // Step yang belum
+        if (numSpan) numSpan.textContent = String(idx + 1);
       }
     });
 
-    // Update Pesan Notifikasi Hijau di Bawah
+    // Perbarui Pesan Notifikasi & Teks Timer Atas
     if (statusNote) {
-      if (currentStatus === "siap") {
+      if (activeIndex === 0) {
+        statusNote.textContent = "⏳ Menunggu konfirmasi dari penjual...";
+      } else if (activeIndex === 1 || activeIndex === 2) {
+        statusNote.textContent = "👨‍🍳 Pesanan sedang disiapkan & dimasak oleh penjual.";
+      } else if (activeIndex === 3) {
         statusNote.textContent = "🔔 Pesanan kamu sudah SIAP! Silakan ambil di stan.";
         statusNote.style.background = "#d4edda";
         statusNote.style.color = "#155724";
-      } else if (currentStatus === "selesai") {
+      } else if (activeIndex >= 4) {
         statusNote.textContent = "🎉 Pesanan sudah selesai diambil. Terima kasih!";
-      } else if (currentStatus === "ditolak") {
-        statusNote.textContent = "❌ Pesanan kamu ditolak oleh penjual.";
-        statusNote.style.background = "#f8d7da";
-        statusNote.style.color = "#721c24";
-      } else {
-        statusNote.textContent = "🔔 Pesanan sedang diproses.";
+        statusNote.style.background = "#d4edda";
+        statusNote.style.color = "#155724";
       }
     }
+
+    return activeIndex;
   }
 
   /* RENDER DETAIL PESANAN DINAMIS */
   function renderOrderDetail() {
     order = getOrder();
-    if (!order) return;
 
-    const orderId = order.id || order.orderId || "A-74";
+    // Default jika belum ada order tersimpan
+    const orderId = order ? (order.id || order.orderId || "A-27") : "A-27";
 
     if (title) title.textContent = "Pesanan #" + orderId;
     if (subtitle) subtitle.textContent = "Stan KantinKita";
 
-    // Update Kode Pengambilan
-    const codeElements = document.querySelectorAll(".cdn .cdnn");
+    // Update Kode Pengambilan (#A-27)
+    const codeElements = document.querySelectorAll(".cdn .cdnn, #status-code");
     codeElements.forEach(el => {
       if (el.id !== "status-timer") el.textContent = orderId;
     });
 
     const pickup = document.querySelector(".cdnl");
-    if (pickup) {
-      pickup.textContent = "Slot " + (order.jam || "12.45") + " · Gedung B";
+    if (pickup && order) {
+      pickup.textContent = "Slot " + (order.jam || "12.15") + " · Gedung B";
     }
 
-    // Update Indikator Visual Step
-    updateStepsUI(order.status || "diproses");
+    const savedMethod = localStorage.getItem("kantinkita_selected_payment") || (order ? order.method : "QRIS");
 
-    // Render Rincian Item Makanan
+    updateStepsUI(order ? order.status : "baru");
+
+    // Render Rincian Makanan
     if (detail) {
       detail.replaceChildren();
 
@@ -131,7 +134,7 @@ document.addEventListener("DOMContentLoaded", function () {
       heading.textContent = "Detail Pesanan";
       detail.appendChild(heading);
 
-      const itemsList = order.items || order.cart || [];
+      const itemsList = order ? (order.items || order.cart || []) : [];
 
       if (Array.isArray(itemsList) && itemsList.length > 0) {
         let calculatedTotal = 0;
@@ -156,54 +159,54 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         let finalTotal = calculatedTotal - discountVal;
-        if (order.total !== undefined && order.total !== null) {
+        if (order && order.total !== undefined && order.total !== null) {
           finalTotal = Number(order.total);
         }
 
         detail.appendChild(makeRow("Total", rupiah(finalTotal), true));
-        detail.appendChild(makeRow("Pembayaran", order.method || "Tunai saat Ambil"));
+        detail.appendChild(makeRow("Pembayaran", savedMethod));
       } else {
-        detail.appendChild(makeRow("Status", "Belum ada item pesanan."));
+        detail.appendChild(makeRow("Status", "Menunggu konfirmasi pesanan..."));
       }
     }
   }
 
-  /* REFRESH REAL-TIME DAN HITUNG MUNDUR */
+  /* REFRESH TIMER & ALUR SECARA REAL-TIME */
   function refreshOrder() {
     order = getOrder();
-    if (!order) return;
+    const activeIndex = updateStepsUI(order ? order.status : "baru");
 
-    const currentStatus = order.status || "diproses";
-    updateStepsUI(currentStatus);
+    if (!timer) return;
 
-    if (currentStatus === "siap") {
-      if (timer) timer.textContent = "Siap!";
+    // KONTROL TEKS TIMER ATAS BERDASARKAN STATUS NYATA
+    if (activeIndex >= 4) {
+      timer.textContent = "Selesai";
       return;
     }
 
-    if (currentStatus === "selesai") {
-      if (timer) timer.textContent = "Selesai";
+    if (activeIndex === 3) {
+      timer.textContent = "Siap!";
       return;
     }
 
-    if (currentStatus === "ditolak") {
-      if (timer) timer.textContent = "Dibatalkan";
-      return;
-    }
-
-    const createdAt = Number(order.createdAt) || Date.now();
+    // Hitung mundur waktu hanya berjalan saat pesanan masih dalam proses
+    const createdAt = Number(order ? order.createdAt : Date.now()) || Date.now();
     const remaining = Math.max(0, createdAt + 8 * 60 * 1000 - Date.now());
 
     const minutes = Math.floor(remaining / 60000);
     const seconds = Math.floor((remaining % 60000) / 1000);
 
-    if (timer) {
-      timer.textContent = minutes + ":" + String(seconds).padStart(2, "0");
-    }
+    timer.textContent = minutes + ":" + String(seconds).padStart(2, "0");
   }
 
   renderOrderDetail();
   setInterval(refreshOrder, 1000);
+
+  // Dengarkan sinyal saat penjual menekan tombol di Dasbor Stan
+  window.addEventListener("storage", function () {
+    renderOrderDetail();
+    refreshOrder();
+  });
 
   /* RATING BINTANG */
   const stars = document.querySelectorAll('[data-action="rating-star"]');

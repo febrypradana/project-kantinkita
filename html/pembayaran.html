@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,12 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KantinKita - Pembayaran</title>
 
+  <!-- MICROSOFT CLARITY -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zuy2f87p56");
+  </script>
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
 
-<script defer src="../js/common.js"></script>
-<script defer src="../js/cart.js"></script>
-<script defer src="../js/home.js"></script>
+  <!-- JAVASCRIPT UTAMA -->
+  <script defer src="../js/common.js"></script>
+  <script defer src="../js/cart.js"></script>
 </head>
 <body>
 
@@ -61,6 +69,7 @@
 
       <div class="div"></div>
 
+      <!-- PILIHAN METODE PEMBAYARAN -->
       <section class="sec">
         <div class="sh">
           <h2 class="stit">Pilih Metode Pembayaran</h2>
@@ -71,8 +80,7 @@
           role="radio"
           tabindex="0"
           aria-checked="true"
-          data-action="pay-select"
-          data-keydown-action="pay-select">
+          data-method="QRIS">
 
           <div class="pc">📱</div>
           <div class="f1">
@@ -87,8 +95,7 @@
           role="radio"
           tabindex="0"
           aria-checked="false"
-          data-action="pay-select"
-          data-keydown-action="pay-select">
+          data-method="Saldo e-Wallet">
 
           <div class="pc">💛</div>
           <div class="f1">
@@ -103,8 +110,7 @@
           role="radio"
           tabindex="0"
           aria-checked="false"
-          data-action="pay-select"
-          data-keydown-action="pay-select">
+          data-method="Tunai saat Ambil">
 
           <div class="pc">💵</div>
           <div class="f1">
@@ -122,17 +128,141 @@
 
     </div>
 
+    <!-- TOMBOL BAYAR -->
     <div class="stk">
       <button
         class="btn bs bfull blg"
         id="pay-btn"
-        data-action="pay">
-        Bayar Sekarang
+        type="button">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span class="btn-text">Bayar Sekarang</span>
       </button>
     </div>
   </div>
 
 </main>
 </div>
+
+<!-- SKRIP PENANGANAN PILIHAN PEMBAYARAN & PINDAH STATUS -->
+<!-- SKRIP PENANGANAN PEMBAYARAN, RINCIAN ITEM, & PENYIMPANAN PESANAN -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    let selectedMethod = "QRIS";
+
+    // 1. Tampilkan Total Harga & Rincian Item Menu dari Keranjang
+    if (window.KantinCart) {
+      const total = window.KantinCart.getTotal();
+      const items = window.KantinCart.getItems();
+      
+      const payTotal = document.getElementById("pay-total");
+      const payTot2 = document.getElementById("pay-tot2");
+      const payDetail = document.getElementById("pay-detail");
+
+      if (payTotal) payTotal.textContent = window.KantinCart.rupiah(total);
+      if (payTot2) payTot2.textContent = window.KantinCart.rupiah(total);
+
+      // Render daftar nama item menu
+      if (payDetail) {
+        payDetail.replaceChildren();
+
+        if (items.length > 0) {
+          items.forEach(item => {
+            const row = document.createElement("div");
+            row.className = "pr";
+
+            const name = document.createElement("span");
+            name.className = "pl";
+            name.textContent = (item.name || item.nama) + " ×" + item.qty;
+
+            const price = document.createElement("span");
+            price.className = "pv";
+            price.textContent = window.KantinCart.rupiah(item.price * item.qty);
+
+            row.append(name, price);
+            payDetail.appendChild(row);
+          });
+        } else {
+          payDetail.textContent = "Keranjang kosong";
+        }
+      }
+    }
+
+    // 2. Pilih Metode Pembayaran
+    const methodCards = document.querySelectorAll(".pi[data-method]");
+    methodCards.forEach(card => {
+      card.addEventListener("click", function () {
+        methodCards.forEach(c => {
+          c.classList.remove("on");
+          c.setAttribute("aria-checked", "false");
+        });
+        this.classList.add("on");
+        this.setAttribute("aria-checked", "true");
+        selectedMethod = this.dataset.method;
+      });
+    });
+
+    // 3. Simpan Pesanan ke LocalStorage saat diklik "Bayar Sekarang"
+    const payBtn = document.getElementById("pay-btn");
+    if (payBtn) {
+      payBtn.addEventListener("click", function () {
+        payBtn.disabled = true;
+        payBtn.classList.add("is-loading");
+        const btnText = payBtn.querySelector(".btn-text");
+        if (btnText) btnText.textContent = "Memproses...";
+
+        const cartItems = window.KantinCart ? window.KantinCart.getItems() : [];
+        const totalAmount = window.KantinCart ? window.KantinCart.getTotal() : 0;
+        
+        let prefs = { jam: "12.15", catatan: "" };
+        try {
+          prefs = JSON.parse(localStorage.getItem("kantinkita_checkout_prefs") || "{}");
+        } catch (e) {}
+
+        const randomNum = Math.floor(Math.random() * 90) + 10;
+        const newOrderId = "A-" + randomNum;
+
+        const newOrder = {
+          id: newOrderId,
+          orderId: newOrderId,
+          name: "Mahasiswa",
+          jam: prefs.jam || "12.15",
+          catatan: prefs.catatan || "",
+          items: cartItems,
+          total: totalAmount,
+          method: selectedMethod,
+          status: "baru",
+          createdAt: Date.now()
+        };
+
+        try {
+          let orders = JSON.parse(localStorage.getItem("kantinkita_orders_v1") || "[]");
+          if (!Array.isArray(orders)) orders = [];
+          orders.unshift(newOrder);
+          localStorage.setItem("kantinkita_orders_v1", JSON.stringify(orders));
+          
+          localStorage.setItem("kantinkita_last_order_v1", JSON.stringify(newOrder));
+          localStorage.setItem("kantinkita_selected_payment", selectedMethod);
+
+          localStorage.setItem("kantinkita_order_status", JSON.stringify({
+            step: 1,
+            statusText: "Diterima",
+            updatedAt: Date.now()
+          }));
+        } catch (e) {
+          console.error("Gagal menyimpan pesanan:", e);
+        }
+
+        if (window.KantinCart) {
+          window.KantinCart.clearCart();
+        }
+
+        setTimeout(() => {
+          window.location.href = "status.html";
+        }, 800);
+      });
+    }
+  });
+</script>
+
 </body>
 </html>

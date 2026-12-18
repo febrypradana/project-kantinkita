@@ -67,7 +67,7 @@
     }
 
     // Aktifkan / Nonaktifkan Tombol Checkout berdasarkan isi keranjang
-    if (checkoutBtn) {
+    if (checkoutBtn && !checkoutBtn.classList.contains("is-loading")) {
       checkoutBtn.disabled = count === 0;
     }
 
@@ -124,11 +124,30 @@
           return;
         }
 
+        // ========================================================
+        // TAHAP SPRINT PERBAIKAN: EFEK LOADING & DISABLED CHECKOUT
+        // ========================================================
+        checkoutBtn.disabled = true;
+        checkoutBtn.classList.add("is-loading");
+
+        let btnText = checkoutBtn.querySelector(".btn-text");
+        if (!btnText) {
+          // Jika di HTML belum ada span .btn-text, kita sesuaikan kontennya
+          checkoutBtn.innerHTML = `
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-text">Memproses...</span>
+          `;
+        } else {
+          btnText.textContent = "Memproses...";
+        }
+
         // Simpan preferensi jam & catatan terbaru
         savePrefs();
 
-        // Pindah ke Halaman Pembayaran
-        window.location.href = "pembayaran.html";
+        // Jeda singkat (800ms) agar indikator loading terlihat sebelum pindah halaman
+        setTimeout(function () {
+          window.location.href = "pembayaran.html";
+        }, 800);
       });
     }
 

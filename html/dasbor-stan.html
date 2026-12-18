@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,12 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KantinKita - Dasbor Stan</title>
 
+  <!-- MICROSOFT CLARITY -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zuy2f87p56");
+  </script>
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
 
-<script defer src="../js/common.js"></script>
-<script defer src="../js/cart.js"></script>
-<script defer src="../js/home.js"></script>
+  <script defer src="../js/common.js"></script>
+  <script defer src="../js/seller.js"></script>
 </head>
 <body>
 
@@ -23,14 +30,14 @@
   <nav id="drw" class="drw" aria-label="Menu navigasi">
     <div class="drw-top">
       <h2>KantinKita</h2>
-      <button class="ico-btn" data-action="drawer-close" aria-label="Tutup menu">✕</button>
+      <button type="button" class="ico-btn" data-action="drawer-close" aria-label="Tutup menu">✕</button>
     </div>
     <div class="drw-sec">
-      <button class="drw-a" data-action="go" data-target="beranda">🏠 Beranda</button>
-      <button class="drw-a" data-action="go" data-target="cari">🔍 Cari Menu</button>
-      <button class="drw-a" data-action="go" data-target="dasbor">🏪 Dasbor Stan</button>
-      <button class="drw-a" data-action="go" data-target="laporan">📊 Laporan</button>
-      <button class="drw-a" data-action="go" data-target="login">🚪 Keluar</button>
+      <button type="button" class="drw-a" data-action="go" data-target="beranda">🏠 Beranda</button>
+      <button type="button" class="drw-a" data-action="go" data-target="cari">🔍 Cari Menu</button>
+      <button type="button" class="drw-a" data-action="go" data-target="dasbor">🏪 Dasbor Stan</button>
+      <button type="button" class="drw-a" data-action="go" data-target="laporan">📊 Laporan</button>
+      <button type="button" class="drw-a" data-action="go" data-target="login">🚪 Keluar</button>
     </div>
   </nav>
 
@@ -40,6 +47,7 @@
 
     <header class="hdr">
       <button
+        type="button"
         class="ham"
         data-action="drawer-open"
         aria-expanded="false"
@@ -50,7 +58,7 @@
         <h1 class="hdr-title">Dasbor Stan A</h1>
         <p class="hdr-sub">Nasi &amp; Ayam</p>
       </div>
-      <button class="ico-btn" data-action="go" data-target="laporan">
+      <button type="button" class="ico-btn" data-action="go" data-target="laporan" aria-label="Laporan">
         📊
       </button>
     </header>
@@ -63,9 +71,9 @@
         </div>
 
         <div class="sp2" role="tablist">
-          <button class="spb s-op" data-action="stan-status" data-st="s-op" data-label="Buka">✅ Buka</button>
-          <button class="spb" data-action="stan-status" data-st="s-bz" data-label="Sibuk">🕒 Sibuk</button>
-          <button class="spb" data-action="stan-status" data-st="s-cl" data-label="Tutup">🔴 Tutup</button>
+          <button type="button" class="spb s-op" data-action="stan-status" data-st="s-op" data-label="Buka">✅ Buka</button>
+          <button type="button" class="spb" data-action="stan-status" data-st="s-bz" data-label="Sibuk">🕒 Sibuk</button>
+          <button type="button" class="spb" data-action="stan-status" data-st="s-cl" data-label="Tutup">🔴 Tutup</button>
         </div>
 
         <div class="sh">
@@ -75,9 +83,9 @@
           </div>
 
           <div class="qc">
-            <button class="qb" data-action="time-adjust" data-delta="-5">−</button>
+            <button type="button" class="qb" data-action="time-adjust" data-delta="-5" aria-label="Kurangi estimasi waktu">−</button>
             <span class="qv" id="wv">10</span>
-            <button class="qb qbp" data-action="time-adjust" data-delta="5">+</button>
+            <button type="button" class="qb qbp" data-action="time-adjust" data-delta="5" aria-label="Tambah estimasi waktu">+</button>
           </div>
         </div>
 
@@ -115,77 +123,22 @@
       </div>
 
       <div class="ct" role="tablist">
-        <button class="ctb on" data-action="seller-tab" data-panel="o-baru">
+        <button type="button" class="ctb on" data-action="seller-tab" data-panel="o-baru">
           Baru
         </button>
-        <button class="ctb" data-action="seller-tab" data-panel="o-proses">
+        <button type="button" class="ctb" data-action="seller-tab" data-panel="o-proses">
           Diproses
         </button>
-        <button class="ctb" data-action="seller-tab" data-panel="o-siap">
+        <button type="button" class="ctb" data-action="seller-tab" data-panel="o-siap">
           Siap
         </button>
       </div>
 
-      <!-- PESANAN BARU -->
-      <section id="o-baru">
-        <article class="oc">
-          <div class="och">
-            <h3 class="oct">#A-27 · Febri Ramadhan</h3>
-            <span class="bdg by">12.15</span>
-          </div>
-          <div class="ocb">
-            <p>Nasi Goreng ×1, Ayam Geprek ×1</p>
-            <strong>Rp 32.000</strong>
-            <span class="bdg bg">QRIS · Lunas</span>
-          </div>
-          <div class="ocf">
-            <button class="btn bo bsm" data-action="order-reject" data-order-id="A-27">
-              Tolak
-            </button>
-            <button class="btn bp2 bsm" data-action="order-accept" data-order-id="A-27">
-              ✓ Terima
-            </button>
-          </div>
-        </article>
+      <!-- PESANAN BARU (diisi dinamis oleh js/seller.js) -->
+      <section id="o-baru"></section>
 
-        <article class="oc">
-          <div class="och">
-            <h3 class="oct">#A-28 · Putri Aulia</h3>
-            <span class="bdg by">12.15</span>
-          </div>
-          <div class="ocb">
-            <p>Mie Ayam Spesial ×2</p>
-            <strong>Rp 26.000</strong>
-            <span class="bdg bn">Tunai</span>
-          </div>
-          <div class="ocf">
-            <button class="btn bo bsm" data-action="order-reject" data-order-id="A-28">
-              Tolak
-            </button>
-            <button class="btn bp2 bsm" data-action="order-accept" data-order-id="A-28">
-              ✓ Terima
-            </button>
-          </div>
-        </article>
-      </section>
-
-      <!-- PESANAN DIPROSES -->
-      <section id="o-proses" class="hid">
-        <article class="oc">
-          <div class="och">
-            <h3 class="oct">#A-25 · Rafi</h3>
-            <span class="bdg by">Dimasak</span>
-          </div>
-          <div class="ocb">
-            Nasi Goreng ×1, Es Teh ×2
-          </div>
-          <div class="ocf">
-            <button class="btn bp2 bsm" type="button">
-              Sedang diproses
-            </button>
-          </div>
-        </article>
-      </section>
+      <!-- PESANAN DIPROSES (diisi dinamis oleh js/seller.js) -->
+      <section id="o-proses" class="hid"></section>
 
       <!-- PESANAN SIAP -->
       <section id="o-siap" class="hid">
@@ -196,6 +149,7 @@
 
       <div class="stk">
         <button
+          type="button"
           class="btn bp2 bfull"
           data-action="modal-open"
           data-modal="scanM">
@@ -204,11 +158,11 @@
       </div>
     </div>
 
-    <nav class="bnv">
-      <button class="bni on" data-action="go" data-target="dasbor"><span class="bnic">🏪</span>Pesanan</button>
-      <button class="bni" data-action="go" data-target="laporan"><span class="bnic">📊</span>Laporan</button>
-      <button class="bni" data-action="go" data-target="beranda"><span class="bnic">🏠</span>Beranda</button>
-      <button class="bni" data-action="drawer-open"><span class="bnic">☰</span>Menu</button>
+    <nav class="bnv" aria-label="Navigasi bawah">
+      <button type="button" class="bni on" data-action="go" data-target="dasbor"><span class="bnic">🏪</span>Pesanan</button>
+      <button type="button" class="bni" data-action="go" data-target="laporan"><span class="bnic">📊</span>Laporan</button>
+      <button type="button" class="bni" data-action="go" data-target="beranda"><span class="bnic">🏠</span>Beranda</button>
+      <button type="button" class="bni" data-action="drawer-open"><span class="bnic">☰</span>Menu</button>
     </nav>
   </div>
 
@@ -234,10 +188,10 @@
           placeholder="Contoh: A-27">
       </div>
 
-      <button class="btn bp2 bfull" data-action="scan-confirm">
+      <button type="button" class="btn bp2 bfull" data-action="scan-confirm">
         Konfirmasi
       </button>
-      <button class="btn bo bfull" data-action="modal-close" data-modal="scanM">
+      <button type="button" class="btn bo bfull" data-action="modal-close" data-modal="scanM">
         Batal
       </button>
     </div>

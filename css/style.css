@@ -1699,3 +1699,133 @@ textarea.fi2 {
     height: 48px;
   }
 }
+
+/* ==========================================
+   1. STYLING UTAMA TOMBOL & HOVER EFFECT
+   ========================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  text-decoration: none;
+  position: relative;
+}
+
+/* Tombol Utama (Masuk) */
+.bs {
+  background-color: #e53935; /* Merah kontras tinggi */
+  color: #ffffff;
+}
+
+.bs:hover {
+  background-color: #c62828; /* Merah lebih gelap saat kursor di atasnya */
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(229, 57, 53, 0.25);
+}
+
+.bs:active {
+  transform: translateY(0);
+}
+
+/* Tombol Sekunder (Masuk sebagai Penjual) */
+.bo {
+  background-color: #f5f5f5;
+  color: #333333;
+  border: 1px solid #e0e0e0;
+}
+
+.bo:hover {
+  background-color: #eeeef0;
+  border-color: #cccccc;
+  color: #111111;
+}
+
+.bfull {
+  width: 100%;
+}
+
+.blg {
+  padding: 14px 20px;
+  font-size: 16px;
+}
+
+/* ==========================================
+   2. EFEK DISABLED (SAAT TOMBOL DIKLIK)
+   ========================================== */
+.btn:disabled,
+.btn.is-loading {
+  opacity: 0.65;
+  cursor: not-allowed !important;
+  pointer-events: none; /* Mencegah klik ganda */
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* ==========================================
+   3. ANIMASI LOADING SPINNER
+   ========================================== */
+.btn-spinner {
+  display: none; /* Sembunyi secara default */
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: btn-spin 0.8s linear infinite;
+}
+
+/* Spinner untuk tombol berwarna terang */
+.bo .btn-spinner {
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-top-color: #333333;
+}
+
+/* Menampilkan spinner saat tombol berstatus loading */
+.btn.is-loading .btn-spinner {
+  display: inline-block;
+}
+
+/* Keyframes Rotasi Spinner */
+@keyframes btn-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================
+   4. PERBAIKAN SPACING & AKSESIBILITAS
+   ========================================== */
+.fg {
+  margin-bottom: 16px;
+}
+
+.fl {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 6px;
+}
+
+.ferr {
+  color: #d32f2f;
+  font-size: 13px;
+  margin-top: 6px;
+  display: block;
+}
+
+.ferr[hidden] {
+  display: none !important;
+}

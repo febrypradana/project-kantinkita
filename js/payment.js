@@ -1,26 +1,59 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const payTotal = document.getElementById('pay-total');
-  const payTot2 = document.getElementById('pay-tot2');
-  const payDetail = document.getElementById('pay-detail');
-  const payBtn = document.getElementById('pay-btn');
+document.addEventListener("DOMContentLoaded", () => {
+  const payTotal = document.getElementById("pay-total");
+  const payTot2 = document.getElementById("pay-tot2");
+  const payDetail = document.getElementById("pay-detail");
+  const payBtn = document.getElementById("pay-btn");
 
-  // Variable untuk menyimpan metode pembayaran yang dipilih (default: QRIS)
-  let selectedMethod = 'QRIS';
+  const ORDERS_KEY = "kantinkita_orders_v1";
+  const LEGACY_ORDERS_KEY = "kk_orders";
+  const LAST_ORDER_KEY = "kantinkita_last_order_v1";
+
+  let selectedMethod = "QRIS";
+  let isSubmitting = false;
+
+  const safeEscape = (value = "") =>
+    typeof window.escapeHtml === "function"
+      ? window.escapeHtml(value)
+      : String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
+  const currentUser =
+    typeof window.getCurrentUser === "function"
+      ? window.getCurrentUser()
+      : { name: "Pengguna Tamu", email: "", username: "", role: "guest" };
+
+  function readJsonArray(key) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
 
   // 1. Ambil data keranjang dari KantinCart atau Storage
-  let cartItems = window.KantinCart ? window.KantinCart.getItems() : [];
-  
-  if (cartItems.length === 0) {
-    try {
-      cartItems = JSON.parse(localStorage.getItem('kantinkita_cart_v1') || '[]');
-    } catch (e) {      cartItems = [];
-    }
+  let cartItems =
+    window.KantinCart && typeof window.KantinCart.getItems === "function"
+      ? window.KantinCart.getItems()
+      : [];
+
+  if (!Array.isArray(cartItems) || cartItems.length === 0) {
+    cartItems = readJsonArray("kantinkita_cart_v1");
   }
 
   // 2. Ambil preferensi checkout (jam & catatan dari cart-page.js)
   let prefs = { jam: "12.15", catatan: "" };
   try {
-    prefs = JSON.parse(localStorage.getItem("kantinkita_checkout_prefs") || "{}");
+    const parsedPrefs = JSON.parse(
+      localStorage.getItem("kantinkita_checkout_prefs") || "{}"
+    );
+    if (parsedPrefs && typeof parsedPrefs === "object") {
+      prefs = { ...prefs, ...parsedPrefs };
+    }
   } catch (e) {
     console.error("Gagal membaca preferensi checkout:", e);
   }
@@ -28,18 +61,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const rupiah = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
   // Hitung subtotal & diskon jam 12.45 (10%)
-  const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const diskon = prefs.jam === "12.45" ? Math.floor(subtotal * 0.10) : 0;
+  const subtotal = cartItems.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 1),
+    0
+  );
+  const diskon = prefs.jam === "12.45" ? Math.floor(subtotal * 0.1) : 0;
   const totalHarga = Math.max(0, subtotal - diskon);
 
   // 3. Render Detail Pesanan
   if (cartItems.length > 0 && payDetail) {
-    payDetail.innerHTML = cartItems.map(item => `
-      <div class="pr">
-        <span class="pl">${item.name} ×${item.qty}</span>
-        <span class="pv">${rupiah(item.price * item.qty)}</span>
-      </div>
-    `).join('');
+    payDetail.innerHTML = cartItems
+      .map((item) => {
+        const qty = Number(item.qty || 1);
+        const price = Number(item.price || 0);
+        return `
+          <div class="pr">
+            <span class="pl">${safeEscape(item.name || item.nama || "Menu")} ×${qty}</span>
+            <span class="pv">${rupiah(price * qty)}</span>
+          </div>
+        `;
+      })
+      .join("");
 
     if (diskon > 0) {
       payDetail.innerHTML += `
@@ -50,88 +92,132 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
     }
   } else if (payDetail) {
-    payDetail.innerHTML = '<p style="font-size: 13px; color: #888;">Keranjang belanjaan kamu kosong. Tambahkan menu dulu dari beranda.</p>';
+    payDetail.innerHTML =
+      '<p style="font-size: 13px; color: #888;">Keranjang belanjaan kamu kosong. Tambahkan menu dulu dari beranda.</p>';
   }
 
-  // Tampilkan Nominal Total Bayar
   if (payTotal) payTotal.textContent = rupiah(totalHarga);
   if (payTot2) payTot2.textContent = rupiah(totalHarga);
 
-  // 4. PENANGANAN PILIHAN METODE PEMBAYARAN (QRIS, e-Wallet, Tunai)
+  // Isi otomatis input nama pemesan jika kosong & bukan tamu
+  const initialNameInput = document.getElementById("buyer-name");
+  if (
+    initialNameInput &&
+    !initialNameInput.value.trim() &&
+    currentUser.name &&
+    currentUser.name !== "Pengguna Tamu"
+  ) {
+    initialNameInput.value = currentUser.name;
+  }
+
+  // 4. Pilihan metode pembayaran
   const payOptions = document.querySelectorAll('[data-action="pay-select"]');
-  payOptions.forEach(option => {
-    option.addEventListener('click', () => {
-      // Hapus kelas 'on' dari semua pilihan
-      payOptions.forEach(opt => {
-        opt.classList.remove('on');
-        opt.setAttribute('aria-checked', 'false');
+  payOptions.forEach((option) => {
+    option.addEventListener("click", () => {
+      payOptions.forEach((opt) => {
+        opt.classList.remove("on");
+        opt.setAttribute("aria-checked", "false");
       });
 
-      // Aktifkan pilihan yang diklik
-      option.classList.add('on');
-      option.setAttribute('aria-checked', 'true');
+      option.classList.add("on");
+      option.setAttribute("aria-checked", "true");
 
-      // Ambil nama metode pembayaran dari elemen yang diklik
-      const methodName = option.querySelector('.pn')?.textContent.trim();
+      const methodName = option.querySelector(".pn")?.textContent.trim();
       if (methodName) {
         selectedMethod = methodName;
       }
     });
   });
 
-  // 5. Proses Klik Tombol Bayar Sekarang
+  // 5. Proses klik tombol Bayar Sekarang
   if (payBtn) {
-    payBtn.addEventListener('click', (e) => {
+    payBtn.addEventListener("click", (e) => {
       e.preventDefault();
+      if (isSubmitting) return;
 
-      if (cartItems.length === 0) {
-        if (typeof Toast !== 'undefined') Toast.show('Keranjang masih kosong!', 'error');
-        else alert('Keranjang masih kosong! Silakan pilih menu terlebih dahulu.');
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        if (typeof Toast !== "undefined") Toast.show("Keranjang masih kosong!", "error");
+        else alert("Keranjang masih kosong! Silakan pilih menu terlebih dahulu.");
         return;
       }
 
-      // Ambil input form pemesan (Misi 2 Validasi)
-      const nameInput = document.getElementById('buyer-name');
-      const phoneInput = document.getElementById('buyer-phone');
-      const notesInput = document.getElementById('buyer-notes');
+      isSubmitting = true;
 
-      const buyerName = nameInput ? nameInput.value.trim() : 'Febri';
-      const buyerPhone = phoneInput ? phoneInput.value.trim() : '-';
+      const nameInput = document.getElementById("buyer-name");
+      const phoneInput = document.getElementById("buyer-phone");
+      const notesInput = document.getElementById("buyer-notes");
 
-      // Objek pesanan lengkap
+      const typedName = nameInput ? nameInput.value.trim() : "";
+      const fallbackUserName =
+        currentUser.name && currentUser.name !== "Pengguna Tamu"
+          ? currentUser.name
+          : currentUser.email || "Pengguna Tamu";
+
+      const buyerName = typedName || fallbackUserName;
+      const buyerEmail = String(currentUser.email || "").trim().toLowerCase();
+      const buyerPhone = phoneInput ? phoneInput.value.trim() : "-";
+      const jamOrder = prefs.jam || "12.15";
+
+      const normalizedItems = cartItems.map((item) => ({
+        name: item.name || item.nama || "Menu",
+        qty: Number(item.qty || 1),
+        price: Number(item.price || 0)
+      }));
+
+      const itemsText = normalizedItems.map((i) => `${i.name} ×${i.qty}`).join(", ");
+      const orderId = "A-" + Math.floor(10 + Math.random() * 90);
+
       const orderData = {
-        id: 'A-' + Math.floor(10 + Math.random() * 90),
+        id: orderId,
+        orderId,
         name: buyerName,
+        customerName: buyerName,
+        customerEmail: buyerEmail,
+        email: buyerEmail,
         phone: buyerPhone,
-        items: cartItems,
-        subtotal: subtotal,
+        items: normalizedItems,
+        itemsText,
+        subtotal,
         discount: diskon,
         total: totalHarga,
         totalPrice: totalHarga,
-        jam: prefs.jam || "12.15",
-        catatan: notesInput ? notesInput.value.trim() : (prefs.catatan || ""),
-        method: selectedMethod, // Metode pembayaran dinamis (QRIS / Saldo e-Wallet / Tunai)
+        totalText: rupiah(totalHarga),
+        jam: jamOrder,
+        time: jamOrder,
+        catatan: notesInput ? notesInput.value.trim() : prefs.catatan || "",
+        method: selectedMethod,
+        payment: `${selectedMethod} · Lunas`,
         createdAt: Date.now(),
-        status: 'baru'
+        status: "baru"
       };
 
-      // Simpan transaksi ke localStorage
-      localStorage.setItem('kantinkita_last_order_v1', JSON.stringify(orderData));
+      try {
+        localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(orderData));
 
-      // Kosongkan keranjang belanja
-      if (window.KantinCart && typeof window.KantinCart.clearCart === 'function') {
-        window.KantinCart.clearCart();
-      } else {
-        localStorage.removeItem('kantinkita_cart_v1');
+        [ORDERS_KEY, LEGACY_ORDERS_KEY].forEach((key) => {
+          const list = readJsonArray(key).filter(
+            (item) => (item?.id || item?.orderId) !== orderId
+          );
+          list.unshift(orderData);
+          localStorage.setItem(key, JSON.stringify(list));
+        });
+      } catch (err) {
+        console.error("Gagal menyimpan pesanan:", err);
       }
 
-      // Animasi Loading & Pindah Halaman
+      // Kosongkan keranjang belanja
+      if (window.KantinCart && typeof window.KantinCart.clearCart === "function") {
+        window.KantinCart.clearCart();
+      } else {
+        localStorage.removeItem("kantinkita_cart_v1");
+      }
+
       payBtn.disabled = true;
-      payBtn.textContent = 'Memproses Pesanan...';
+      payBtn.textContent = "Memproses Pesanan...";
 
       setTimeout(() => {
-        if (typeof Toast !== 'undefined') Toast.show('Pembayaran Berhasil! 🎉');
-        window.location.href = 'status.html';
+        if (typeof Toast !== "undefined") Toast.show("Pembayaran Berhasil! 🎉");
+        window.location.href = "status.html";
       }, 1000);
     });
   }

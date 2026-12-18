@@ -76,7 +76,7 @@
     );
   }
 
-  function addItem(item) {
+  function addItem(item, triggerButton) {
     // PROTEKSI STATUS STAN (Jika stan Tutup / Tidak Terima Pesanan)
     const stanStatus = localStorage.getItem("kantinkita_stan_status") || "Buka";
     const acceptOrders = localStorage.getItem("kantinkita_accept_orders") !== "false";
@@ -98,6 +98,23 @@
     ) {
       notify("Data menu tidak valid.", "error");
       return;
+    }
+
+    // ========================================================
+    // TAHAP SPRINT PERBAIKAN: EFEK DISABLED & FEEDBACK TOMBOL
+    // ========================================================
+    if (triggerButton) {
+      triggerButton.disabled = true;
+      triggerButton.classList.add("is-loading");
+      
+      const originalText = triggerButton.innerHTML;
+      triggerButton.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> Adding...`;
+
+      setTimeout(() => {
+        triggerButton.disabled = false;
+        triggerButton.classList.remove("is-loading");
+        triggerButton.innerHTML = originalText;
+      }, 500);
     }
 
     const items = getItems();
@@ -149,7 +166,7 @@
   }
 
   /* ======================================
-     MEMBUAT ELEMEN HTML DENGAN AMAN
+      MEMBUAT ELEMEN HTML DENGAN AMAN
   ====================================== */
 
   function makeElement(tag, className, text) {
@@ -180,7 +197,7 @@
   }
 
   /* ======================================
-     MENAMPILKAN KERANJANG
+      MENAMPILKAN KERANJANG
   ====================================== */
 
   function renderCart() {
@@ -227,7 +244,7 @@
 
     const checkoutBtn = document.getElementById("btn-checkout") || document.querySelector('[data-action="go"][data-target="bayar"]');
 
-    if (checkoutBtn) {
+    if (checkoutBtn && !checkoutBtn.classList.contains("is-loading")) {
       checkoutBtn.disabled = items.length === 0;
     }
 
@@ -299,7 +316,7 @@
   }
 
   /* ======================================
-     AKSI TOMBOL
+      AKSI TOMBOL
   ====================================== */
 
   document.addEventListener("click", function (event) {
@@ -316,7 +333,7 @@
         name: button.dataset.itemName,
         price: button.dataset.itemPrice,
         emoji: button.dataset.itemEmoji
-      });
+      }, button);
     }
 
     if (action === "cart-increase") {
@@ -349,7 +366,7 @@
   });
 
   /* ======================================
-     API UNTUK FITUR PEMBAYARAN & LAINNYA
+      API UNTUK FITUR PEMBAYARAN & LAINNYA
   ====================================== */
 
   window.KantinCart = {
